@@ -1,0 +1,24 @@
+# Setzt die Teile vom Branch "upload" zusammen, prüft sie und veröffentlicht die Version.
+name: Release
+
+on:
+  push:
+    branches: [upload]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat Vortex-Setup.exe.part-* > Vortex-Setup.exe
+          want=$(sed -n 's/^sha512: //p' latest.yml)
+          test "$(openssl dgst -sha512 -binary Vortex-Setup.exe | base64 -w0)" = "$want"
+          tag="v$(sed -n 's/^version: //p' latest.yml)"
+          gh release create "$tag" --target main --latest --title "Vortex ${tag#v}" --notes "Vortex-Setup.exe herunterladen und doppelklicken." Vortex-Setup.exe Vortex-Setup.exe.blockmap latest.yml
+          git push origin --delete upload
